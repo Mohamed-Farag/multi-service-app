@@ -2,7 +2,9 @@ import pulumi
 import pulumi_aws as aws
 
 class Alb:
-    def __init__(self, vpc_id, subnet_ids, security_group_ids):
+    def __init__(self, provider, vpc_id, subnet_ids, security_group_ids):
+        self.provider = provider
+        
         # 1. Application Load Balancer
         self.alb = aws.lb.LoadBalancer("multi-service-alb",
             name="multi-service-alb",
@@ -10,7 +12,8 @@ class Alb:
             load_balancer_type="application",
             security_groups=security_group_ids,
             subnets=subnet_ids,
-            tags={"Name": "multi-service-alb"}
+            tags={"Name": "multi-service-alb"},
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
 
         # 2. Target Group A (Port 5000)
@@ -24,7 +27,8 @@ class Alb:
                 path="/",
                 healthy_threshold=2,
                 unhealthy_threshold=10,
-            )
+            ),
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
 
         # Listener A (Port 80)
@@ -35,7 +39,8 @@ class Alb:
             default_actions=[aws.lb.ListenerDefaultActionArgs(
                 type="forward",
                 target_group_arn=self.tg_a.arn
-            )]
+            )],
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
 
         # 3. Target Group B (Port 5001)
@@ -49,7 +54,8 @@ class Alb:
                 path="/",
                 healthy_threshold=2,
                 unhealthy_threshold=10,
-            )
+            ),
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
 
         # Listener B (Port 8080)
@@ -60,5 +66,6 @@ class Alb:
             default_actions=[aws.lb.ListenerDefaultActionArgs(
                 type="forward",
                 target_group_arn=self.tg_b.arn
-            )]
+            )],
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )

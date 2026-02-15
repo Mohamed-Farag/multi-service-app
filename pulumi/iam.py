@@ -3,7 +3,9 @@ import pulumi_aws as aws
 import json
 
 class Iam:
-    def __init__(self):
+    def __init__(self, provider):
+        self.provider = provider
+
         # 1. ECS Execution Role
         # Used by the ECS agent/container runtime (e.g. to pull images, send logs)
         self.ecs_execution_role = aws.iam.Role("ecs_execution_role",
@@ -15,12 +17,14 @@ class Iam:
                     "Principal": {"Service": "ecs-tasks.amazonaws.com"},
                     "Effect": "Allow"
                 }]
-            })
+            }),
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
 
         aws.iam.RolePolicyAttachment("ecs_execution_role_policy",
             role=self.ecs_execution_role.name,
-            policy_arn="arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+            policy_arn="arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy",
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
 
         # 2. ECS Task Role
@@ -34,5 +38,6 @@ class Iam:
                     "Principal": {"Service": "ecs-tasks.amazonaws.com"},
                     "Effect": "Allow"
                 }]
-            })
+            }),
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )

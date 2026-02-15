@@ -3,14 +3,17 @@ import pulumi_aws as aws
 import json
 
 class Ecs:
-    def __init__(self, vpc_id, subnet_ids, security_group_ids, target_groups, roles):
+    def __init__(self, provider, vpc_id, subnet_ids, security_group_ids, target_groups, roles):
+        self.provider = provider
+
         # 1. ECS Cluster
         self.cluster = aws.ecs.Cluster("multi-service-cluster",
             name="multi-service-cluster",
             settings=[aws.ecs.ClusterSettingArgs(
                 name="containerInsights",
                 value="enabled",
-            )]
+            )],
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
 
         # 2. Service Discovery
@@ -18,6 +21,7 @@ class Ecs:
             name="service.local",
             description="Service discovery namespace",
             vpc=vpc_id,
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
 
         # ----------------- SERVICE A -----------------
@@ -39,7 +43,8 @@ class Ecs:
                     "containerPort": 5000,
                     "hostPort": 5000
                 }]
-            }])
+            }]),
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
 
         # Service Discovery Service
@@ -55,7 +60,8 @@ class Ecs:
             ),
             health_check_custom_config=aws.servicediscovery.ServiceHealthCheckCustomConfigArgs(
                 failure_threshold=1
-            )
+            ),
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
 
         # ECS Service
@@ -77,7 +83,8 @@ class Ecs:
             )],
             service_registries=aws.ecs.ServiceServiceRegistriesArgs(
                 registry_arn=self.sd_service_a.arn
-            )
+            ),
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
 
         # ----------------- SERVICE B -----------------
@@ -103,7 +110,8 @@ class Ecs:
                     "name": "SERVICE_A_URL",
                     "value": "http://service-a.service.local:5000"
                 }]
-            }])
+            }]),
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
 
         # ECS Service
@@ -122,5 +130,6 @@ class Ecs:
                 target_group_arn=target_groups['b'].arn,
                 container_name="service-b",
                 container_port=5001,
-            )]
+            )],
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )

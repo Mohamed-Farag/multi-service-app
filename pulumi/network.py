@@ -2,24 +2,31 @@ import pulumi
 import pulumi_aws as aws
 
 class Network:
-    def __init__(self):
+    def __init__(self, provider):
+        self.provider = provider
+
         # 1. VPC
         self.vpc = aws.ec2.Vpc("multi-service-vpc",
             cidr_block="10.0.0.0/16",
             enable_dns_hostnames=True,
             enable_dns_support=True,
-            tags={"Name": "multi-service-vpc"}
+            tags={"Name": "multi-service-vpc"},
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
 
         # 2. Internet Gateway
         self.igw = aws.ec2.InternetGateway("multi-service-igw",
             vpc_id=self.vpc.id,
-            tags={"Name": "multi-service-igw"}
+            tags={"Name": "multi-service-igw"},
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
 
         # 3. Subnets (Public)
         self.public_subnets = []
-        available_azs = aws.get_availability_zones(state="available")
+        available_azs = aws.get_availability_zones(
+            state="available",
+            opts=pulumi.InvokeOptions(provider=self.provider)
+        )
         
         for i in range(2):
             subnet = aws.ec2.Subnet(f"public-subnet-{i}",
@@ -27,7 +34,8 @@ class Network:
                 cidr_block=f"10.0.{i}.0/24",
                 availability_zone=available_azs.names[i],
                 map_public_ip_on_launch=True,
-                tags={"Name": f"multi-service-public-{i+1}"}
+                tags={"Name": f"multi-service-public-{i+1}"},
+                opts=pulumi.ResourceOptions(provider=self.provider)
             )
             self.public_subnets.append(subnet)
 
@@ -38,14 +46,16 @@ class Network:
                 cidr_block="0.0.0.0/0",
                 gateway_id=self.igw.id,
             )],
-            tags={"Name": "multi-service-public-rt"}
+            tags={"Name": "multi-service-public-rt"},
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
 
         # Associate Route Table with Subnets
         for i, subnet in enumerate(self.public_subnets):
             aws.ec2.RouteTableAssociation(f"public-rt-assoc-{i}",
                 subnet_id=subnet.id,
-                route_table_id=self.public_rt.id
+                route_table_id=self.public_rt.id,
+                opts=pulumi.ResourceOptions(provider=self.provider)
             )
 
         # 5. Security Groups
@@ -76,7 +86,8 @@ class Network:
                 protocol="-1",
                 cidr_blocks=["0.0.0.0/0"],
             )],
-            tags={"Name": "multi-service-alb-sg"}
+            tags={"Name": "multi-service-alb-sg"},
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
 
         # ECS Tasks Security Group
@@ -105,5 +116,6 @@ class Network:
                 protocol="-1",
                 cidr_blocks=["0.0.0.0/0"],
             )],
-            tags={"Name": "multi-service-ecs-tasks-sg"}
+            tags={"Name": "multi-service-ecs-tasks-sg"},
+            opts=pulumi.ResourceOptions(provider=self.provider)
         )
