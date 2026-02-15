@@ -15,3 +15,15 @@ __pycache__/
 
 # Environment
 .env
+
+# Virtual Environment
+venv/
+
+# Pulumi
+*.stack.json
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
